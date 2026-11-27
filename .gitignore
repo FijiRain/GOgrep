@@ -3,3 +3,4 @@ gogrep
 *.test
 *.out
 .DS_Store
+test.txt
