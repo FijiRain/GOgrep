@@ -7,10 +7,10 @@ import (
 
 func doExist(arg string) string{
 	_, err := os.Stat(arg)
-		if os.IsNotExist(err){
-			fmt.Fprintln(os.Stderr, "ERROR - <path> doesn't exist.")
-			os.Exit(1)
-		}
+	if os.IsNotExist(err){
+		fmt.Fprintln(os.Stderr, "ERROR - <path> doesn't exist.")
+		os.Exit(1)
+	}
 	return arg
 }
 
