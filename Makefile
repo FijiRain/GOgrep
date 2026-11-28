@@ -7,7 +7,7 @@ lint:
 	@gofmt -l .
 
 run: lint
-	@go run . $(PATTERN) $(PATH)
+	@go run ./gogrep $(PATTERN) $(PATH)
 
 build: lint
 	@go build -o $(EXEC) .

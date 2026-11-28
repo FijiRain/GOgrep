@@ -4,3 +4,5 @@ gogrep
 *.out
 .DS_Store
 test.txt
+test_rep
+SUJET.pdf
