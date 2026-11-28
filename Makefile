@@ -4,6 +4,7 @@ PATH = test_rep
 
 lint:
 	@go vet ./...
+	@gofmt -w .
 	@gofmt -l .
 
 run: lint
