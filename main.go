@@ -8,37 +8,46 @@ import (
 
 	// "io"
 	// "bufio"
-	"strings"
 	"path/filepath"
+	"strings"
 )
 
 func search(wg *sync.WaitGroup, mutex *sync.Mutex) {
 	defer wg.Done()
 }
 
+func feedJobs(root string, jobs chan<- string) {
+	defer close(jobs)
+	filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error { // Closure pour éviter de fonctionner avec "jobs" en global ou passer par une struct
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "ERROR - %s: %v\n", path, err)
+			return nil
+		}
+		if path != root && d.IsDir() {
+			if strings.HasPrefix(d.Name(), ".") {
+				return filepath.SkipDir
+			}
+		}
+		if d.IsDir() { // Car on ne souhaite que des fichiers dans jobs !
+			return nil
+		}
+		jobs <- path
+		return nil
+	})
+}
+
 func main() {
-	path, pattern := cliParsing(os.Args)
-	// fmt.Println(path)
-	// fmt.Println(pattern)
+	root, _ := cliParsing(os.Args) // ne pas oublier de rajouter le pattern
 
 	var wg sync.WaitGroup
 	var mutex sync.Mutex
 
 	jobs := make(chan string)
-	err := filepath.WalkDir(path, func(path string, d fs.DirEntry, err error) error { // Pour éviter de fonctionner avec "jobs" en global ou passer par une struct
-		if strings.HasPrefix(path, "."){
-			return filepath.SkipDir
-		}
-		if err != nil{
-			return err
-		}
-		jobs<-path
-		return nil
-	})
-	if err != nil{
-		fmt.Fprintln(os.Stderr, "ERROR - %s: %v\n", path, err)
+	go feedJobs(root, jobs)
+
+	for filePath := range jobs { // écrire "for range jobs" consomme la première valeur
+		fmt.Printf("%v\n", filePath)
 	}
-	close(jobs)
 
 	// TODO: lancer les workers ici
 	goroutines := 4
