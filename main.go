@@ -12,10 +12,6 @@ import (
 	"strings"
 )
 
-func search(wg *sync.WaitGroup, mutex *sync.Mutex) {
-	defer wg.Done()
-}
-
 func feedJobs(root string, jobs chan<- string) {
 	defer close(jobs)
 	filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error { // Closure pour éviter de fonctionner avec "jobs" en global ou passer par une struct
@@ -37,32 +33,47 @@ func feedJobs(root string, jobs chan<- string) {
 }
 
 func main() {
-	root, _ := cliParsing(os.Args) // ne pas oublier de rajouter le pattern
+	root, pattern := cliParsing(os.Args) // ne pas oublier de rajouter le pattern
 
 	var wg sync.WaitGroup
-	var mutex sync.Mutex
 
 	jobs := make(chan string)
 	go feedJobs(root, jobs)
 
-	for filePath := range jobs { // écrire "for range jobs" consomme la première valeur
-		fmt.Printf("%v\n", filePath)
-	}
-
-	// TODO: lancer les workers ici
+	// for filePath := range jobs { // écrire "for range jobs" consomme la première valeur
+	// 	fmt.Printf("%v\n", filePath)
+	// }
+	results := make(chan Match)
 	goroutines := 4
-
 	for range goroutines {
 		wg.Add(1)
-		go search(&wg, &mutex)
+		go search(&wg, jobs, results, pattern)
 	}
-
+	for match := range results{
+		fmt.Printf(match)
+	}
 	wg.Wait()
+	close(results)
 }
 
-/*
-Choix d'architecture :
+// func main(){
+// 	var wg sync.WaitGroup
 
-- Les workers ne sont lancés que si le fichier/dossier existe pour préserver la ressource
--
-*/
+//     // 1. Channels avec buffer pour ne pas bloquer sans goroutine
+//     jobs := make(chan string, 1)
+//     results := make(chan Match, 10) // >= au nombre de matchs attendus dans le fichier de test
+
+//     // 2. On remplit jobs et on le FERME tout de suite pour que `for range jobs` s'arrête
+//     jobs <- "./test_rep/file.txt"
+//     close(jobs)
+
+//     // 3. On prévient le WaitGroup et on appelle search normalement (sans `go`)
+//     wg.Add(1)
+//     search(&wg, jobs, results, "tout")
+
+//     // 4. search est fini : on ferme results et on affiche ce qu'il a mis dedans
+//     close(results)
+//     for match := range results {
+//         fmt.Printf("%+v\n", match)
+//     }
+// }
