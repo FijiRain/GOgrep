@@ -27,7 +27,6 @@ func extraction(path string, pattern string) ([]Match, error) {
 		return nil, err
 	}
 	defer f.Close()
-
 	scanner := bufio.NewScanner(f)
 	scanner.Split(bufio.ScanLines)
 	counter := 1
@@ -56,7 +55,6 @@ func search(wg *sync.WaitGroup, jobs <-chan string, results chan<- Match, patter
 		}
 		for _, match := range allMatches {
 			results <- match
-			// print ici ?
 		}
 	}
 }
