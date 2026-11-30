@@ -33,16 +33,13 @@ func feedJobs(root string, jobs chan<- string) {
 }
 
 func main() {
-	root, pattern := cliParsing(os.Args) // ne pas oublier de rajouter le pattern
+	root, pattern := cliParsing(os.Args)
 
 	var wg sync.WaitGroup
 
 	jobs := make(chan string)
 	go feedJobs(root, jobs)
 
-	// for filePath := range jobs { // écrire "for range jobs" consomme la première valeur
-	// 	fmt.Printf("%v\n", filePath)
-	// }
 	results := make(chan Match)
 	goroutines := 4
 	for range goroutines {
@@ -50,30 +47,8 @@ func main() {
 		go search(&wg, jobs, results, pattern)
 	}
 	for match := range results{
-		fmt.Printf(match)
+		// formater la sortie avec l'interface Stringer
 	}
 	wg.Wait()
 	close(results)
 }
-
-// func main(){
-// 	var wg sync.WaitGroup
-
-//     // 1. Channels avec buffer pour ne pas bloquer sans goroutine
-//     jobs := make(chan string, 1)
-//     results := make(chan Match, 10) // >= au nombre de matchs attendus dans le fichier de test
-
-//     // 2. On remplit jobs et on le FERME tout de suite pour que `for range jobs` s'arrête
-//     jobs <- "./test_rep/file.txt"
-//     close(jobs)
-
-//     // 3. On prévient le WaitGroup et on appelle search normalement (sans `go`)
-//     wg.Add(1)
-//     search(&wg, jobs, results, "tout")
-
-//     // 4. search est fini : on ferme results et on affiche ce qu'il a mis dedans
-//     close(results)
-//     for match := range results {
-//         fmt.Printf("%+v\n", match)
-//     }
-// }
