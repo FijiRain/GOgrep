@@ -5,9 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"sync"
-
-	// "io"
-	// "bufio"
 	"path/filepath"
 	"strings"
 )
@@ -46,9 +43,11 @@ func main() {
 		wg.Add(1)
 		go search(&wg, jobs, results, pattern)
 	}
-	for match := range results{
-		// formater la sortie avec l'interface Stringer
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	for match := range results {
+		fmt.Println(match)
 	}
-	wg.Wait()
-	close(results)
 }
