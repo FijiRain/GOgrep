@@ -2,7 +2,9 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"sync"
@@ -27,9 +29,26 @@ func extraction(path string, pattern string) ([]Match, error) {
 		return nil, err
 	}
 	defer f.Close()
+
+	// To exclude ./gogrep and all binary files
+	firstBytes := make([]byte, 512)
+	n, readErr := f.Read(firstBytes)
+	if readErr != nil && readErr != io.EOF {
+		return nil, readErr
+	}
+	if bytes.IndexByte(firstBytes[:n], 0) != -1 {
+		return nil, nil
+	}
+
+	_, seekErr := f.Seek(0, io.SeekStart) // put the cursor at the beginning of the file
+	if seekErr != nil {
+		return nil, seekErr
+	}
 	scanner := bufio.NewScanner(f)
 	scanner.Split(bufio.ScanLines)
 	counter := 1
+	buf := make([]byte, 0, 64*1024)
+	scanner.Buffer(buf, 1024*1024)
 	for scanner.Scan() {
 		line := scanner.Text()
 		if strings.Contains(line, pattern) {
@@ -37,12 +56,12 @@ func extraction(path string, pattern string) ([]Match, error) {
 		}
 		counter++
 	}
-	scan_err := scanner.Err()
-	if scan_err != nil {
-		return nil, scan_err
+	scanErr := scanner.Err()
+	if scanErr != nil {
+		return nil, scanErr
 	}
 
-	return found, err
+	return found, nil
 }
 
 func search(wg *sync.WaitGroup, jobs <-chan string, results chan<- Match, pattern string) {
