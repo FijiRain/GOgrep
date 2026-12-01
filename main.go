@@ -16,7 +16,7 @@ func feedJobs(root string, jobs chan<- string) {
 			fmt.Fprintf(os.Stderr, "ERROR - %s: %v\n", path, err)
 			return nil
 		}
-		if path != root && d.IsDir() {
+		if path != root && d.Type().IsRegular() {
 			if strings.HasPrefix(d.Name(), ".") {
 				return filepath.SkipDir
 			}

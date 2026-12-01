@@ -7,8 +7,8 @@ import (
 
 func doExist(arg string) string {
 	_, err := os.Stat(arg)
-	if os.IsNotExist(err) {
-		fmt.Fprintln(os.Stderr, "ERROR - <path> doesn't exist.")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "ERROR - Verify %s exists or you have the correct access rights\n.", arg)
 		os.Exit(1)
 	}
 	return arg
