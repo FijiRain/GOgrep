@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"sync"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 func feedJobs(root string, jobs chan<- string) {
